@@ -9,3 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m unittest -v
       - run: python3 needleprint.py benchmark
+      - run: python3 scale_benchmark.py --sizes 3 --repeats 1
+      - run: python3 build_listening_room.py
+      - run: git diff --exit-code -- docs/cases.js

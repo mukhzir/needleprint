@@ -6,6 +6,9 @@ import sys
 import wave
 from array import array
 from collections import Counter, defaultdict
+from heapq import merge
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 
 RATE, WINDOW, HOP = 8000, 256, 128
@@ -90,6 +93,20 @@ def add(db, label, signal):
     return len(marks)
 
 
+def _matching_rows(db, query):
+    """Stream indexed landmarks in track and frame order across parameter batches."""
+    keys = list(query)
+    streams = []
+    for start in range(0, len(keys), 400):
+        group = keys[start:start + 400]
+        params = ",".join("?" for _ in group)
+        streams.append(db.execute(
+            f"SELECT track, frame, key FROM marks WHERE key IN ({params}) ORDER BY track, frame, key",
+            group,
+        ))
+    return merge(*streams)
+
+
 def identify(db, signal):
     query = defaultdict(list)
     for key, frame in landmarks(signal):
@@ -98,23 +115,22 @@ def identify(db, signal):
         return None
     total = len({t for times in query.values() for t in times})
     query_marks = sum(map(len, query.values()))
-    aligned = defaultdict(set)
-    hits = Counter()
-    keys = list(query)
-    for start in range(0, len(keys), 400):
-        group = keys[start:start + 400]
-        params = ",".join("?" for _ in group)
-        for key, track, frame in db.execute(f"SELECT key, track, frame FROM marks WHERE key IN ({params})", group):
-            for t in query[key]:
-                if frame >= t:
-                    position = (track, frame - t)
-                    hits[position] += 1
-                    aligned[position].add(t)
     best = {}
-    for (track, offset), frames in aligned.items():
-        candidate = (hits[track, offset], len(frames), -offset)
-        if track not in best or candidate > best[track]:
-            best[track] = candidate
+    for track, rows in groupby(_matching_rows(db, query), key=itemgetter(0)):
+        hits, votes = Counter(), Counter()
+        for frame, batch in groupby(rows, key=itemgetter(1)):
+            # At a fixed offset, one reference frame maps to one query frame.
+            # Credit coverage once even when several landmark pairs agree.
+            frame_offsets = set()
+            for _, _, key in batch:
+                for query_frame in query[key]:
+                    if frame >= query_frame:
+                        offset = frame - query_frame
+                        hits[offset] += 1
+                        frame_offsets.add(offset)
+            votes.update(frame_offsets)
+        if hits:
+            best[track] = max((count, votes[offset], -offset) for offset, count in hits.items())
     ranked = sorted(best, key=best.get, reverse=True)
     if not ranked:
         return None

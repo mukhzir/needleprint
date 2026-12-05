@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11121a">
+  <title>Needleprint · Listening room</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cases.js"></script>
+  <script defer src="room.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Needleprint</div>
+      <a href="https://github.com/mukhzir/needleprint">View source <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Listening <em>room.</em></h1>
+        <p>Can you recognize a recording through the noise? Listen to a clue, audition the originals, then compare your pick with the audio matcher.</p>
+      </div>
+      <nav class="rounds" aria-label="Choose a clue">
+        <span>Choose a clue</span>
+        <div id="round-buttons"></div>
+      </nav>
+      <div class="studio">
+        <section class="clue-panel" aria-labelledby="clue-title">
+          <div class="disc-window" aria-hidden="true">
+            <div class="disc"><div class="disc-label"><i></i></div></div>
+          </div>
+          <div class="clue-copy">
+            <h2 id="clue-title">Noisy excerpt</h2>
+            <button id="play-clue" type="button" class="primary playback" disabled>Play clue</button>
+          </div>
+        </section>
+        <section class="choices" aria-labelledby="choices-title">
+          <h2 id="choices-title">Which recording is it?</h2>
+          <ul id="tracks"></ul>
+        </section>
+      </div>
+      <div class="transport" aria-label="Player">
+        <span class="play-light" aria-hidden="true"></span>
+        <span id="player-status" role="status">Ready to listen</span>
+        <progress id="progress" value="0" max="1" aria-label="Playback progress"></progress>
+        <span id="elapsed" aria-hidden="true">0:00</span>
+      </div>
+      <section id="result" class="result" aria-labelledby="result-title" hidden>
+        <div>
+          <h2 id="result-title" tabindex="-1"></h2>
+          <p id="result-detail"></p>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="play-match" class="primary playback">Play from match</button>
+          <button type="button" id="retry" class="secondary">Try again</button>
+        </div>
+      </section>
+      <p id="load-error" class="error" role="alert" hidden></p>
+      <noscript>Enable JavaScript to play the listening challenge.</noscript>
+    </main>
+    <footer>Each clue’s match and timestamp were computed by the Python matcher when this demo was built. <a href="https://github.com/mukhzir/needleprint/blob/main/fingerprint.py">How matching works <span aria-hidden="true">↗</span></a></footer>
+  </div>
+</body>
+</html>
