@@ -20,10 +20,18 @@ ROOTS = [complex(math.cos(-2 * math.pi * i / WINDOW), math.sin(-2 * math.pi * i 
 
 def load_wav(path):
     with wave.open(str(path), "rb") as wav:
-        channels, rate = wav.getnchannels(), wav.getframerate()
-        if wav.getsampwidth() != 2 or channels not in (1, 2) or rate < RATE:
-            raise ValueError("Use a 16-bit PCM WAV, mono or stereo, sampled at 8 kHz or higher")
-        samples = array("h", wav.readframes(wav.getnframes()))
+        return read_wav_frames(wav, wav.getnframes())
+
+
+def read_wav_frames(wav, count):
+    """Decode exactly count source frames at Needleprint's analysis rate."""
+    channels, rate = wav.getnchannels(), wav.getframerate()
+    if wav.getsampwidth() != 2 or channels not in (1, 2) or rate < RATE:
+        raise ValueError("Use a 16-bit PCM WAV, mono or stereo, sampled at 8 kHz or higher")
+    raw = wav.readframes(count)
+    if len(raw) != count * channels * 2:
+        raise ValueError("WAV audio is truncated")
+    samples = array("h", raw)
     if sys.byteorder != "little":
         samples.byteswap()
     if channels == 2:

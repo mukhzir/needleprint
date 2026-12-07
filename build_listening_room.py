@@ -1,11 +1,12 @@
-"""Regenerate the listening room's six WAV files and verified answer key."""
+"""Generate the listening room audio, its answers, and the mix cue sheet."""
 
 import json
 import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from examples import TRACKS, excerpt, tune, wav_file
+from cues import scan
+from examples import TRACKS, demo_mix, excerpt, tune, wav_file
 from fingerprint import HOP, RATE, add, connect, identify, load_wav
 
 
@@ -20,10 +21,11 @@ CLUES = [
 def build(stage):
     (stage / "audio").mkdir()
     tracks, cases, recordings = [], [], {}
+    originals = {label: tune(seed) for label, seed in TRACKS.items()}
     with closing(connect(":memory:", create=True)) as db:
-        for label, seed in TRACKS.items():
+        for label, audio in originals.items():
             filename = f"audio/{label}.wav"
-            wav_file(stage / filename, tune(seed))
+            wav_file(stage / filename, audio)
             recordings[label] = load_wav(stage / filename)
             add(db, label, recordings[label])
             tracks.append({"id": label, "title": label.replace("-", " ").title(), "file": filename})
@@ -37,7 +39,12 @@ def build(stage):
             track, seconds, votes, frames = match
             cases.append({"id": clue, "file": filename, "track": track, "seconds": seconds,
                           "votes": votes, "frames": frames})
-    key = json.dumps({"tracks": tracks, "cases": cases}, indent=2)
+        mix_file = "audio/mix.wav"
+        wav_file(stage / mix_file, demo_mix(originals))
+        probes = scan(db, stage / mix_file)
+        if [row["label"] for row in probes] != ["copper-wire", None, "paper-moon"]:
+            raise ValueError(f"Demo mix produced unexpected cue groups: {probes}")
+    key = json.dumps({"tracks": tracks, "cases": cases, "mix": {"file": mix_file, "probes": probes}}, indent=2)
     (stage / "cases.js").write_bytes(f"const LISTENING_ROOM = {key};\n".encode("utf-8"))
 
 
@@ -52,7 +59,7 @@ def main():
         for path in (stage / "audio").glob("*.wav"):
             path.replace(docs / "audio" / path.name)
         (stage / "cases.js").replace(docs / "cases.js")
-    print("Generated three reference WAVs and three verified clues in docs.")
+    print("Generated reference tracks, verified clues and the mix cue sheet in docs.")
 
 
 if __name__ == "__main__":

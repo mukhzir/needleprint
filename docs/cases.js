@@ -41,5 +41,31 @@ const LISTENING_ROOM = {
       "votes": 119,
       "frames": 121
     }
-  ]
+  ],
+  "mix": {
+    "file": "audio/mix.wav",
+    "probes": [
+      {
+        "label": "copper-wire",
+        "first_probe_s": 0,
+        "last_probe_s": 3,
+        "first_reference_s": 1.008,
+        "windows": 4
+      },
+      {
+        "label": null,
+        "first_probe_s": 4,
+        "last_probe_s": 6,
+        "first_reference_s": null,
+        "windows": 3
+      },
+      {
+        "label": "paper-moon",
+        "first_probe_s": 7,
+        "last_probe_s": 10,
+        "first_reference_s": 1.024,
+        "windows": 4
+      }
+    ]
+  }
 };

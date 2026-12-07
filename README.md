@@ -32,6 +32,25 @@ python needleprint.py find library.db demo/query.wav
 
 Play `demo/query.wav` and `demo/paper-moon.wav` in an audio player. The query contains a noisy excerpt starting 2.405 seconds into the original. The expected result is **paper-moon at 2.400 s**. For your own clips, use 16-bit mono or stereo PCM WAV at 8 kHz or higher. Reusing an index label replaces its recording.
 
+## Scan a mix into a cue sheet
+
+Which recordings appear in a longer WAV? The demo also writes `mix.wav`, a 12-second sequence of Copper Wire, four seconds of silence, and Paper Moon. After indexing the recordings above, run either command. [Play the mix and inspect its cue sheet](https://mukhzir.github.io/needleprint/cue-sheet.html)
+
+```sh
+python needleprint.py scan library.db demo/mix.wav
+python needleprint.py scan library.db demo/mix.wav --json
+```
+
+| Starts of matching probes | Result | Windows | First estimated position in the source |
+| --- | --- | ---: | ---: |
+| 0–3 s | Copper Wire | 4 | 1.008 s |
+| 4–6 s | Unmatched | 3 | — |
+| 7–10 s | Paper Moon | 4 | 1.024 s |
+
+A probe is a two-second window. The scanner starts one every second while a full window fits, and combines consecutive matches when their source timestamps advance together. The first and last probe times tell you where those windows **start**. For example, Paper Moon enters the mix at 8 s. The window starting at 7 s already contains one second of it and earns a match. Use the timestamps to navigate a recording; exact edit boundaries need a finer measurement.
+
+The scan reads the WAV in blocks. An unmatched run appears in JSON with a null label and reference offset. A jump to another position in the same recording begins a new run.
+
 ## How a match earns its score
 
 1. **Measure the spectrum.** Convert the input to mono at 8 kHz. Slide a 256-sample Hann window in 16 ms steps and find up to two prominent frequency peaks per frame.
@@ -59,10 +78,11 @@ Run `python scale_benchmark.py` to repeat the experiment. The script also report
 | File | What to look for |
 | --- | --- |
 | [fingerprint.py](fingerprint.py) | FFT, landmark hashes, SQLite indexing, offset voting |
+| [cues.py](cues.py) | Streaming probes, unmatched gaps, and grouping by source timing |
 | [examples.py](examples.py) | Original audio generator, noise levels, benchmark cases |
 | [test_needleprint.py](test_needleprint.py) | Duplicate recordings, index replacement, timing, stereo and rate conversion |
 | [test_voting.py](test_voting.py) | Exact offset ties, overlapping votes, and frame-count boundaries |
 | [scale_benchmark.py](scale_benchmark.py) | Fixed queries, catalog sizes, memory and latency measurements |
-| [build_listening_room.py](build_listening_room.py) | Regenerate the six audio files and verify the listening challenge answers |
+| [build_listening_room.py](build_listening_room.py) | Regenerate the listening challenge and cue sheet from their audio |
 
 Run `python -m unittest -v` for regression tests. GitHub Actions also runs the accuracy benchmark, a catalog-size smoke test, and the listening-room generator.

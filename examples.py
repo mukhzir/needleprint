@@ -40,15 +40,25 @@ def excerpt(signal, start, noise, seed):
     return [0.7 * value + rng.uniform(-noise, noise) for value in signal[start:start + 2 * RATE]]
 
 
+def demo_mix(recordings):
+    """Join four seconds of Copper Wire, four silent seconds, and four of Paper Moon."""
+    mix = recordings["copper-wire"][RATE:5 * RATE] + [0.0] * (4 * RATE)
+    mix.extend(recordings["paper-moon"][2 * RATE:6 * RATE])
+    return mix
+
+
 def demo(folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    outputs = [folder / (name + ".wav") for name in TRACKS] + [folder / "query.wav"]
-    if any(path.exists() for path in outputs):
+    filenames = [f"{name}.wav" for name in TRACKS] + ["query.wav", "mix.wav"]
+    if any((folder / name).exists() for name in filenames):
         raise ValueError("Choose a folder without existing demo WAV files")
-    for (name, seed), path in zip(TRACKS.items(), outputs):
-        wav_file(path, tune(seed))
-    wav_file(outputs[-1], excerpt(tune(TRACKS["paper-moon"]), 19237, 0.10, 2026))
+    recordings = {name: tune(seed) for name, seed in TRACKS.items()}
+    for name, audio in recordings.items():
+        wav_file(folder / f"{name}.wav", audio)
+    wav_file(folder / "query.wav", excerpt(recordings["paper-moon"], 19237, 0.10, 2026))
+
+    wav_file(folder / "mix.wav", demo_mix(recordings))
 
 
 def benchmark():
