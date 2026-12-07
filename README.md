@@ -73,6 +73,24 @@ Both versions found all three known clips within 16 ms of the correct offset and
 
 Run `python scale_benchmark.py` to repeat the experiment. The script also reports median query latency in a separate untraced pass. These measurements used Python 3.12.14 and SQLite 3.53.1 on Windows x64. To reproduce the “before” column, run the same script with `examples.py` and `fingerprint.py` from the [first release commit](https://github.com/mukhzir/needleprint/tree/c351ff3486548701342d8c9bc5932449ff88daac).
 
+## How far can playback speed drift?
+
+Run `python stress_benchmark.py` to replay 12 indexed excerpts and 12 unfamiliar excerpts under each condition. Four new seeded tunes form the index. Four more supply the unfamiliar clips. All eight use the same synthesizer. Each two-second query starts at one of three fixed positions between analysis frames.
+
+| Query condition | Correct track within 16 ms | Correct track, timestamp off by over 16 ms | No match on known clip | Unfamiliar clips rejected |
+| --- | ---: | ---: | ---: | ---: |
+| Clean | 12/12 | 0 | 0 | 12/12 |
+| Echo, 80 ms at half amplitude | 8/12 | 4 | 0 | 12/12 |
+| Hard clipping at ±0.15 | 12/12 | 0 | 0 | 12/12 |
+| 2% slower | 3/12 | 3 | 6 | 12/12 |
+| 1% slower | 8/12 | 3 | 1 | 12/12 |
+| 1% faster | 10/12 | 2 | 0 | 12/12 |
+| 2% faster | 1/12 | 4 | 7 | 12/12 |
+
+The echo preserved every track ID, yet moved four reported starts outside the tolerance. Playing clips 2% faster produced seven misses and only one timestamp within tolerance. The speed test uses linear interpolation, so pitch and tempo change together. These measurements cover synthetic mono signals. An actual microphone or room adds effects outside this experiment.
+
+Run `python stress_benchmark.py --json` for all 168 decisions, including the seed, original sample position, returned label, and returned timestamp. Each condition uses the same clips so you can compare a single excerpt across rows.
+
 ## Inspect and test
 
 | File | What to look for |
