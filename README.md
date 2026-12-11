@@ -75,6 +75,8 @@ Run `python scale_benchmark.py` to repeat the experiment. The script also report
 
 ## How far can playback speed drift?
 
+Hear the first excerpt in all seven conditions. Switch from **Unchanged** to **80 ms echo** and then **2% faster** to see how the reported start changes. The page plays 16-bit WAVs and shows results computed from the encoded files. [Try the playback drift experiment](https://mukhzir.github.io/needleprint/drift.html)
+
 Run `python stress_benchmark.py` to replay 12 indexed excerpts and 12 unfamiliar excerpts under each condition. Four new seeded tunes form the index. Four more supply the unfamiliar clips. All eight use the same synthesizer. Each two-second query starts at one of three fixed positions between analysis frames.
 
 | Query condition | Correct track within 16 ms | Correct track, timestamp off by over 16 ms | No match on known clip | Unfamiliar clips rejected |

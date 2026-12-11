@@ -67,5 +67,55 @@ const LISTENING_ROOM = {
         "windows": 4
       }
     ]
+  },
+  "drift": {
+    "source": "audio/tune-4100.wav",
+    "label": "tune-4100",
+    "start": 0.378375,
+    "tolerance": 0.016,
+    "trials": [
+      {
+        "condition": "clean",
+        "file": "audio/drift-clean.wav",
+        "label": "tune-4100",
+        "seconds": 0.384
+      },
+      {
+        "condition": "echo-80ms",
+        "file": "audio/drift-echo-80ms.wav",
+        "label": "tune-4100",
+        "seconds": 0.352
+      },
+      {
+        "condition": "clip-at-0.15",
+        "file": "audio/drift-clip-at-0.15.wav",
+        "label": "tune-4100",
+        "seconds": 0.368
+      },
+      {
+        "condition": "speed-0.98x",
+        "file": "audio/drift-speed-0.98x.wav",
+        "label": null,
+        "seconds": null
+      },
+      {
+        "condition": "speed-0.99x",
+        "file": "audio/drift-speed-0.99x.wav",
+        "label": "tune-4100",
+        "seconds": 0.368
+      },
+      {
+        "condition": "speed-1.01x",
+        "file": "audio/drift-speed-1.01x.wav",
+        "label": "tune-4100",
+        "seconds": 0.384
+      },
+      {
+        "condition": "speed-1.02x",
+        "file": "audio/drift-speed-1.02x.wav",
+        "label": null,
+        "seconds": null
+      }
+    ]
   }
 };
