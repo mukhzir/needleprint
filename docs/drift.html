@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playback drift · Needleprint</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cases.js"></script>
+  <script defer src="drift.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Needleprint</div>
+      <a href="index.html">Listening challenge</a>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Playback <em>drift.</em></h1>
+        <p>Can a two-percent speed change hide a tune? Listen to seven versions of the same two seconds and compare what the matcher heard.</p>
+      </div>
+      <div class="drift-grid">
+        <section class="choices">
+          <h2>Original recording</h2>
+          <p id="origin"></p>
+          <audio id="source" controls preload="metadata" aria-label="Original six-second recording"></audio>
+          <button id="replay" class="secondary" type="button">Play from the excerpt start</button>
+        </section>
+        <section class="choices">
+          <h2>Two-second excerpt</h2>
+          <label for="condition">Recording condition</label>
+          <select id="condition"></select>
+          <audio id="query" controls preload="metadata" aria-label="Selected two-second excerpt"></audio>
+        </section>
+      </div>
+      <section class="result" aria-live="polite">
+        <div><h2 id="verdict">Matcher result</h2><p id="timing"></p></div>
+      </section>
+      <p id="audio-error" class="error" role="alert"></p>
+      <noscript>Enable JavaScript to switch excerpts and read the matcher results.</noscript>
+    </main>
+    <footer>Python matched the downloadable WAV audio against a four-track catalog. This example uses the first indexed tune and first start time in the benchmark. <a href="https://github.com/mukhzir/needleprint#how-far-can-playback-speed-drift">Explore all 168 results</a></footer>
+  </div>
+</body>
+</html>

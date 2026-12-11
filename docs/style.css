@@ -78,3 +78,9 @@ footer { border-top: 1px solid var(--line); margin: 26px 0; padding-top: 13px; c
   .masthead { height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .disc { animation: none; } }
+.drift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.drift-grid .choices { min-width: 0; }
+.drift-grid p, .drift-grid label { color: var(--soft); font-size: .95rem; }
+.drift-grid label { display: block; margin-bottom: 5px; }
+.drift-grid select { font: inherit; padding: 6px; max-width: 100%; }
+.drift-grid audio { display: block; width: 100%; margin: 16px 0; }
