@@ -9,7 +9,8 @@ from contextlib import closing
 
 from cues import scan
 from examples import benchmark, demo
-from fingerprint import add, connect, identify, load_wav
+from fingerprint import connect, identify, load_wav
+from streaming import add_wav
 
 
 def main():
@@ -49,12 +50,13 @@ def main():
                 print(f"{row['first_probe_s']:>15}  {row['last_probe_s']:>14}  "
                       f"{row['windows']:>7}  {position:>13}  {label}")
         return 0
+    if args.command == "add":
+        with closing(connect(args.database, create=True)) as db:
+            count = add_wav(db, args.label, args.wav)
+        print(f"Indexed {args.label} with {count} landmarks")
+        return 0
     signal = load_wav(args.wav)
-    with closing(connect(args.database, create=args.command == "add")) as db:
-        if args.command == "add":
-            count = add(db, args.label, signal)
-            print(f"Indexed {args.label} with {count} landmarks")
-            return 0
+    with closing(connect(args.database, create=False)) as db:
         match = identify(db, signal)
     if not match:
         print("No confident match")

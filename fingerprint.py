@@ -5,9 +5,9 @@ import sqlite3
 import sys
 import wave
 from array import array
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from heapq import merge
-from itertools import groupby
+from itertools import groupby, islice
 from operator import itemgetter
 from pathlib import Path
 
@@ -65,14 +65,28 @@ def spectral_peaks(signal, start):
 
 
 def landmarks(signal):
-    peaks = [spectral_peaks(signal, i) for i in range(0, len(signal) - WINDOW + 1, HOP)]
-    for frame, anchors in enumerate(peaks):
-        for gap in (3, 7, 13):
-            if frame + gap >= len(peaks):
+    starts = range(0, len(signal) - WINDOW + 1, HOP)
+    yield from landmarks_from_peaks(spectral_peaks(signal, i) for i in starts)
+
+
+def landmarks_from_peaks(peaks):
+    """Pair each anchor with up to three later frames, in original frame order."""
+    gaps = (3, 7, 13)
+    peaks = iter(peaks)
+    upcoming = deque(islice(peaks, gaps[-1] + 1))
+    frame = 0
+    while upcoming:
+        for gap in gaps:
+            if gap >= len(upcoming):
                 break
-            for first in anchors:
-                for second in peaks[frame + gap]:
+            for first in upcoming[0]:
+                for second in upcoming[gap]:
                     yield (first << 12) | (second << 4) | gap, frame
+        upcoming.popleft()
+        following = next(peaks, None)
+        if following is not None:
+            upcoming.append(following)
+        frame += 1
 
 
 def connect(path, *, create):
@@ -90,15 +104,21 @@ def connect(path, *, create):
 
 
 def add(db, label, signal):
-    marks = list(landmarks(signal))
-    if not marks:
-        raise ValueError("Too little audible material to index")
+    return index_landmarks(db, label, landmarks(signal))
+
+
+def index_landmarks(db, label, marks):
+    """Replace a recording atomically, consuming its landmarks only once."""
     with db:
         db.execute("INSERT OR IGNORE INTO tracks(label) VALUES (?)", (label,))
         track, = db.execute("SELECT id FROM tracks WHERE label=?", (label,)).fetchone()
         db.execute("DELETE FROM marks WHERE track=?", (track,))
-        db.executemany("INSERT INTO marks VALUES (?,?,?)", ((key, track, t) for key, t in marks))
-    return len(marks)
+        rows = ((key, track, frame) for key, frame in marks)
+        count = db.executemany("INSERT INTO marks VALUES (?,?,?)", rows).rowcount
+        # An empty stream must roll back the deletion just like a late read error.
+        if not count:
+            raise ValueError("Too little audible material to index")
+    return count
 
 
 def _matching_rows(db, query):
