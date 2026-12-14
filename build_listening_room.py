@@ -8,7 +8,7 @@ from pathlib import Path
 from cues import scan
 from examples import TRACKS, demo_mix, excerpt, tune, wav_file
 from fingerprint import HOP, RATE, add, connect, identify, load_wav
-from stress_benchmark import CONDITIONS, START_SAMPLES, render_query
+from stress_benchmark import CONDITIONS, START_SAMPLES, render_query, run as run_benchmark
 
 
 # Fixed, deliberately off-grid starting samples. Clue order differs from the library.
@@ -19,6 +19,21 @@ CLUES = [
 ]
 
 
+def summarize(cases):
+    """Count timing successes and unfamiliar rejections against separate totals."""
+    by_condition = {name: {"located": 0, "known": 0, "rejected": 0, "unfamiliar": 0}
+                    for name in CONDITIONS}
+    for case in cases:
+        counts = by_condition[case["condition"]]
+        if case["expected_label"] is None:
+            counts["unfamiliar"] += 1
+            counts["rejected"] += case["outcome"] == "rejected"
+        else:
+            counts["known"] += 1
+            counts["located"] += case["outcome"] == "located"
+    return by_condition
+
+
 def build_drift(stage):
     seed, start = 4100, START_SAMPLES[0]
     label = f"tune-{seed}"
@@ -26,6 +41,9 @@ def build_drift(stage):
     source = tune(seed, duration=6)
     wav_file(stage / source_file, source)
     trials = []
+    modes = {"default": False, "speed": True}
+    summaries = {name: summarize(run_benchmark(search_speed=enabled))
+                 for name, enabled in modes.items()}
     with closing(connect(":memory:", create=True)) as db:
         add(db, label, load_wav(stage / source_file))
         for other in range(4101, 4104):
@@ -33,10 +51,16 @@ def build_drift(stage):
         for condition in CONDITIONS:
             filename = f"audio/drift-{condition}.wav"
             wav_file(stage / filename, render_query(source, start, condition))
-            match = identify(db, load_wav(stage / filename))
-            trials.append({"condition": condition, "file": filename,
-                           "label": match[0] if match else None,
-                           "seconds": match[1] if match else None})
+            clip = load_wav(stage / filename)
+            trial = {"condition": condition, "file": filename}
+            for name, enabled in modes.items():
+                match = identify(db, clip, search_speed=enabled)
+                trial[name] = {
+                    "label": match[0] if match else None,
+                    "seconds": match[1] if match else None,
+                    "benchmark": summaries[name][condition],
+                }
+            trials.append(trial)
     return {"source": source_file, "label": label, "start": start / RATE,
             "tolerance": HOP / RATE, "trials": trials}
 
@@ -83,7 +107,7 @@ def main():
         for path in (stage / "audio").glob("*.wav"):
             path.replace(docs / "audio" / path.name)
         (stage / "cases.js").replace(docs / "cases.js")
-    print("Generated reference tracks, verified clues and the mix cue sheet in docs.")
+    print("Generated the listening challenge, mix cue sheet and speed comparison in docs.")
 
 
 if __name__ == "__main__":

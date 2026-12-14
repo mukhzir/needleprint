@@ -78,9 +78,37 @@ footer { border-top: 1px solid var(--line); margin: 26px 0; padding-top: 13px; c
   .masthead { height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .disc { animation: none; } }
+.drift h1 em { margin-left: .08em; }
 .drift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .drift-grid .choices { min-width: 0; }
-.drift-grid p, .drift-grid label { color: var(--soft); font-size: .95rem; }
-.drift-grid label { display: block; margin-bottom: 5px; }
-.drift-grid select { font: inherit; padding: 6px; max-width: 100%; }
-.drift-grid audio { display: block; width: 100%; margin: 16px 0; }
+.drift-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 38px; }
+.drift-controls label { font-size: .9rem; color: var(--soft); }
+.drift-controls select { font: inherit; padding: 6px 10px; max-width: 100%; background: var(--night); color: var(--acid); border: 1px solid #68794f; border-radius: 6px; }
+.drift-controls select:focus-visible { outline: 3px solid var(--acid); outline-offset: 3px; }
+.drift-grid audio { display: block; width: 100%; min-width: 0; margin: 14px 0 4px; }
+.comparison { font-variant-numeric: tabular-nums; }
+.comparison h2 { margin: 26px 0 5px; font-size: 1.35rem; }
+.comparison .drift-grid { column-gap: clamp(18px, 3vw, 40px); }
+.comparison p { font-size: .92rem; color: var(--soft); line-height: 1.5; }
+.measurement { --accent: var(--lavender); border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; min-width: 0; }
+.measurement + .measurement { --accent: var(--acid); }
+.measurement h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: baseline; margin: 0 0 8px; color: var(--accent); font-size: .95rem; }
+.measurement h3:has(span) { justify-content: start; gap: 10px; }
+.measurement h3 span { font-size: .81rem; color: var(--soft); font-weight: 400; }
+.measurement h3 strong { font-size: 1.28rem; }
+.verdict { display: block; margin-bottom: 4px; font-size: 1.13rem; }
+.meter {
+  height: 12px;
+  margin-bottom: 8px;
+  background: var(--line);
+  mask: linear-gradient(to right, black calc(100% - 3px), transparent 0) 0 0 / calc(100% / var(--clips)) 100%;
+}
+.meter div { height: 100%; background: var(--accent); }
+@media (max-width: 600px) {
+  .drift .masthead { gap: 12px; }
+  .drift .masthead a { text-align: right; }
+  .drift .intro { padding: 24px 0 18px; }
+  .drift h1 { font-size: clamp(2.5rem, 12vw, 3.6rem); }
+  .drift .choices { padding: 14px; }
+  .comparison .drift-grid { gap: 2px; }
+}

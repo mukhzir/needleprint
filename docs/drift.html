@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11121a">
   <title>Playback drift · Needleprint</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="cases.js"></script>
   <script defer src="drift.js"></script>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell drift">
     <header class="masthead">
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Needleprint</div>
       <a href="index.html">Listening challenge</a>
@@ -17,29 +18,59 @@
     <main>
       <div class="intro">
         <h1>Playback <em>drift.</em></h1>
-        <p>Can a two-percent speed change hide a tune? Listen to seven versions of the same two seconds and compare what the matcher heard.</p>
+        <p>Can you hear a 2% change in speed? Compare a single search with one that tries five playback speeds, from 98% to 102%.</p>
       </div>
       <div class="drift-grid">
         <section class="choices">
           <h2>Original recording</h2>
-          <p id="origin"></p>
+          <div class="drift-controls">
+            <button id="replay" class="secondary" type="button">Play from the excerpt start</button>
+          </div>
           <audio id="source" controls preload="metadata" aria-label="Original six-second recording"></audio>
-          <button id="replay" class="secondary" type="button">Play from the excerpt start</button>
         </section>
         <section class="choices">
           <h2>Two-second excerpt</h2>
-          <label for="condition">Recording condition</label>
-          <select id="condition"></select>
+          <div class="drift-controls">
+            <label for="condition">Recording condition</label>
+            <select id="condition"></select>
+          </div>
           <audio id="query" controls preload="metadata" aria-label="Selected two-second excerpt"></audio>
         </section>
       </div>
-      <section class="result" aria-live="polite">
-        <div><h2 id="verdict">Matcher result</h2><p id="timing"></p></div>
+      <section class="comparison" aria-labelledby="comparison-title" aria-live="polite" aria-atomic="true">
+        <h2 id="comparison-title">This excerpt</h2>
+        <p id="origin"></p>
+        <div class="drift-grid">
+          <section id="default" class="measurement">
+            <h3>Default search <span>1 pass</span></h3>
+            <strong id="verdict" class="verdict"></strong>
+            <p id="timing" class="timing"></p>
+          </section>
+          <section id="speed" class="measurement">
+            <h3>Speed search <span>5 passes</span></h3>
+            <strong class="verdict"></strong>
+            <p class="timing"></p>
+          </section>
+        </div>
+        <h2 id="batch-title">Benchmark</h2>
+        <p>How many clips matched the right recording within 16 ms of the true start?</p>
+        <div class="drift-grid">
+          <section id="default-batch" class="measurement">
+            <h3>Default search <strong></strong></h3>
+            <div class="meter" aria-hidden="true"><div></div></div>
+            <p></p>
+          </section>
+          <section id="speed-batch" class="measurement">
+            <h3>Speed search <strong></strong></h3>
+            <div class="meter" aria-hidden="true"><div></div></div>
+            <p></p>
+          </section>
+        </div>
       </section>
       <p id="audio-error" class="error" role="alert"></p>
       <noscript>Enable JavaScript to switch excerpts and read the matcher results.</noscript>
     </main>
-    <footer>Python matched the downloadable WAV audio against a four-track catalog. This example uses the first indexed tune and first start time in the benchmark. <a href="https://github.com/mukhzir/needleprint#how-far-can-playback-speed-drift">Explore all 168 results</a></footer>
+    <footer>Python matched the WAVs above against four synthetic tunes. The benchmark uses the same generator and tests 168 clips per search mode before WAV encoding. <a href="https://github.com/mukhzir/needleprint#does-searching-nearby-speeds-help">Reproduce the comparison</a></footer>
   </div>
 </body>
 </html>

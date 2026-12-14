@@ -15,9 +15,38 @@ const names = {
 };
 source.src = experiment.source;
 document.querySelector("#origin").textContent =
-  "The excerpt begins " + experiment.start.toFixed(3) + " s into " + experiment.label + ".";
+  "The excerpt starts " + experiment.start.toFixed(6) + " s into " + experiment.label + ".";
 for (const trial of experiment.trials) {
   condition.add(new Option(names[trial.condition], trial.condition));
+}
+
+function showMatch(mode, result) {
+  const panel = document.querySelector("#" + mode);
+  const batch = document.querySelector("#" + mode + "-batch");
+  const { label, seconds, benchmark } = result;
+  let title = "No confident match";
+  let timing = "No recording or timestamp returned.";
+  if (label === experiment.label) {
+    const delta = seconds - experiment.start;
+    const tolerance = Math.round(experiment.tolerance * 1000) + " ms";
+    title = Math.abs(delta) <= experiment.tolerance
+      ? "Located within " + tolerance
+      : "Right tune, timestamp outside " + tolerance;
+    const errorMs = (Math.abs(delta) * 1000).toFixed(1);
+    const difference = delta === 0 ? "exactly on time" : errorMs + " ms " + (delta < 0 ? "early" : "late");
+    timing = "Found at " + seconds.toFixed(3) + " s, " + difference + ".";
+  } else if (label !== null) {
+    title = "Different recording identified";
+    timing = "Found " + label + " at " + seconds.toFixed(3) + " s.";
+  }
+  panel.querySelector(".verdict").textContent = title;
+  panel.querySelector(".timing").textContent = timing;
+
+  const { located, known, rejected, unfamiliar } = benchmark;
+  batch.querySelector("strong").textContent = located + "/" + known;
+  batch.querySelector(".meter").style.setProperty("--clips", known);
+  batch.querySelector(".meter div").style.width = (100 * located / known) + "%";
+  batch.querySelector("p").textContent = rejected + "/" + unfamiliar + " unfamiliar clips rejected";
 }
 
 function selectTrial() {
@@ -26,20 +55,20 @@ function selectTrial() {
   query.pause();
   error.textContent = "";
   query.src = trial.file;
-  let title = "No confident match";
-  let timing = "Needleprint returned no recording or timestamp for this excerpt.";
-  if (trial.label === experiment.label) {
-    const delta = trial.seconds - experiment.start;
-    title = Math.abs(delta) <= experiment.tolerance ? "Located within 16 ms" : "Right tune, timestamp outside 16 ms";
-    const difference = (Math.abs(delta) * 1000).toFixed(1) + " ms " + (delta < 0 ? "early" : "late");
-    timing = "Needleprint placed the start at " + trial.seconds.toFixed(3) + " s, " + difference + ".";
-  } else if (trial.label !== null) {
-    title = "Different recording identified";
-    timing = "Needleprint returned " + trial.label + " at " + trial.seconds.toFixed(3) + " s.";
-  }
-  document.querySelector("#verdict").textContent = title;
-  document.querySelector("#timing").textContent = timing;
+  document.querySelector("#batch-title").textContent = "Benchmark · " + names[trial.condition];
+  showMatch("default", trial.default);
+  showMatch("speed", trial.speed);
 }
+
+function loadCondition() {
+  const requested = location.hash.slice(1);
+  const trial = experiment.trials.find(item => item.condition === requested)
+    || experiment.trials.find(item => item.condition === "speed-1.02x")
+    || experiment.trials[0];
+  condition.value = trial.condition;
+  selectTrial();
+}
+
 source.addEventListener("play", () => query.pause());
 query.addEventListener("play", () => source.pause());
 for (const player of [source, query]) {
@@ -53,5 +82,8 @@ document.querySelector("#replay").addEventListener("click", async () => {
     if (reason.name !== "AbortError") error.textContent = "Use the original recording’s play button to try again.";
   }
 });
-condition.addEventListener("change", selectTrial);
-selectTrial();
+condition.addEventListener("change", () => {
+  location.hash = condition.value;
+});
+window.addEventListener("hashchange", loadCondition);
+loadCondition();

@@ -50,7 +50,7 @@ def classify(expected_label, start, match):
     return "located" if abs(round(match[1] * RATE) - start) <= HOP else "wrong_offset"
 
 
-def run():
+def run(*, search_speed=False):
     cases = []
     with closing(connect(":memory:", create=True)) as db:
         recordings = []
@@ -63,7 +63,8 @@ def run():
         for condition in CONDITIONS:
             for seed, label, audio in recordings:
                 for start in START_SAMPLES:
-                    match = identify(db, render_query(audio, start, condition))
+                    query = render_query(audio, start, condition)
+                    match = identify(db, query, search_speed=search_speed)
                     cases.append({
                         "condition": condition, "seed": seed, "expected_label": label,
                         "start_sample": start, "found_label": match[0] if match else None,
@@ -76,11 +77,15 @@ def run():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="print all individual query outcomes")
+    parser.add_argument("--search-speed", action="store_true",
+                        help="try 98%% to 102%% playback speed in 1%% steps")
     args = parser.parse_args()
-    cases = run()
+    cases = run(search_speed=args.search_speed)
     if args.json:
         print(json.dumps(cases, indent=2))
     else:
+        if args.search_speed:
+            print("Searching playback speeds from 98% to 102% in 1% steps.")
         print("12 indexed clips and 12 unfamiliar clips per condition. Offset tolerance: 16 ms.")
         print(f"{'condition':<16} {'located':>7} {'off-time':>8} {'wrong ID':>8} {'miss':>5} "
               f"{'rejected':>9} {'false ID':>8}")
