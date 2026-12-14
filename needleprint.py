@@ -25,6 +25,8 @@ def main():
     search = commands.add_parser("find", help="identify a clip and locate it in a recording")
     search.add_argument("database")
     search.add_argument("wav")
+    search.add_argument("--search-speed", action="store_true",
+                        help="try 98%% to 102%% playback speed in 1%% steps")
     cue_sheet = commands.add_parser("scan", help="report consecutive matches and gaps across a WAV")
     cue_sheet.add_argument("database")
     cue_sheet.add_argument("wav")
@@ -57,7 +59,7 @@ def main():
         return 0
     signal = load_wav(args.wav)
     with closing(connect(args.database, create=False)) as db:
-        match = identify(db, signal)
+        match = identify(db, signal, search_speed=args.search_speed)
     if not match:
         print("No confident match")
         return 1

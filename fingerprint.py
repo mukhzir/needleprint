@@ -6,6 +6,8 @@ import sys
 import wave
 from array import array
 from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
+from fractions import Fraction
 from heapq import merge
 from itertools import groupby, islice
 from operator import itemgetter
@@ -135,15 +137,29 @@ def _matching_rows(db, query):
     return merge(*streams)
 
 
-def identify(db, signal):
+@dataclass(frozen=True)
+class _Candidate:
+    track: int
+    offset: int
+    votes: int
+    frames: int
+    hits: int
+    marks: int
+
+    @property
+    def coverage(self):
+        # Resampling changes the number of landmarks, even for the same clip.
+        return Fraction(self.hits, self.marks)
+
+
+def _candidates(db, signal):
     query = defaultdict(list)
     for key, frame in landmarks(signal):
         query[key].append(frame)
     if len(query) < 8:
-        return None
+        return
     total = len({t for times in query.values() for t in times})
     query_marks = sum(map(len, query.values()))
-    best = {}
     for track, rows in groupby(_matching_rows(db, query), key=itemgetter(0)):
         hits, votes = Counter(), Counter()
         for frame, batch in groupby(rows, key=itemgetter(1)):
@@ -158,17 +174,47 @@ def identify(db, signal):
                         frame_offsets.add(offset)
             votes.update(frame_offsets)
         if hits:
-            best[track] = max((count, votes[offset], -offset) for offset, count in hits.items())
-    ranked = sorted(best, key=best.get, reverse=True)
-    if not ranked:
+            count, aligned, neg_offset = max(
+                (count, votes[offset], -offset) for offset, count in hits.items()
+            )
+            yield _Candidate(track, -neg_offset, aligned, total, count, query_marks)
+
+
+def _restore_speed(signal, percent):
+    """Undo a constant playback speed, preserving the first sample and source origin."""
+    # At 102% playback, source sample i occurs at query position i * 100 / 102.
+    # Stay inside the recorded interval, without padding either end.
+    restored = []
+    for i in range((len(signal) - 1) * percent // 100 + 1):
+        left, remainder = divmod(i * 100, percent)
+        sample = signal[left]
+        if remainder:
+            sample += (signal[left + 1] - sample) * remainder / percent
+        restored.append(sample)
+    return restored
+
+
+def identify(db, signal, *, search_speed=False):
+    """Find a track and source time, optionally trying playback rates from 98% to 102%."""
+    best = {}
+    speeds = (100, 99, 101, 98, 102) if search_speed else (100,)
+    for percent in speeds:
+        clip = signal if percent == 100 else _restore_speed(signal, percent)
+        for candidate in _candidates(db, clip):
+            # Different speeds of the same recording must not compete for the lead.
+            previous = best.get(candidate.track)
+            if previous is None or candidate.coverage > previous.coverage:
+                best[candidate.track] = candidate
+    if not best:
         return None
+    ranked = sorted(best.values(), key=lambda c: c.coverage, reverse=True)
     winner = ranked[0]
-    matching_marks, votes, neg_offset = best[winner]
-    runner = best[ranked[1]][0] if len(ranked) > 1 else 0
-    # A shared pitch can support many frames. Also require the surrounding
-    # pairs to agree at that offset, and a clear lead over another recording.
-    if (votes < max(12, total * 0.50) or matching_marks < query_marks * 0.50
-            or matching_marks - runner < max(8, query_marks * 0.08)):
+    runner = ranked[1].coverage if len(ranked) > 1 else 0
+    # Require half the frames and landmarks, and a lead of at least eight
+    # landmarks or 8% of the winning query, whichever is greater.
+    required_lead = max(Fraction(8, winner.marks), Fraction(8, 100))
+    if (winner.votes < max(12, winner.frames * 0.50) or winner.coverage < 0.50
+            or winner.coverage - runner < required_lead):
         return None
-    label, = db.execute("SELECT label FROM tracks WHERE id=?", (winner,)).fetchone()
-    return label, -neg_offset * HOP / RATE, votes, total
+    label, = db.execute("SELECT label FROM tracks WHERE id=?", (winner.track,)).fetchone()
+    return label, winner.offset * HOP / RATE, winner.votes, winner.frames

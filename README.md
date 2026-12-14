@@ -32,6 +32,18 @@ python needleprint.py find library.db demo/query.wav
 
 Play `demo/query.wav` and `demo/paper-moon.wav` in an audio player. The query contains a noisy excerpt starting 2.405 seconds into the original. The expected result is **paper-moon at 2.400 s**. For your own clips, use 16-bit mono or stereo PCM WAV at 8 kHz or higher. Reusing an index label replaces its recording.
 
+### Find a clip that plays too fast or too slow
+
+Try the 2% faster clip from the playback experiment. The default search returns `No confident match`. With `--search-speed`, it finds **tune-4100 at 0.384 s**, about 6 ms from the original start.
+
+```sh
+python needleprint.py add drift.db tune-4100 docs/audio/tune-4100.wav
+python needleprint.py find drift.db docs/audio/drift-speed-1.02x.wav
+python needleprint.py find drift.db docs/audio/drift-speed-1.02x.wav --search-speed
+```
+
+The option tries 98%, 99%, 100%, 101% and 102% playback against the same index. It takes five matching passes, so ordinary searches still use one. Use it for a constant speed change that affects pitch and tempo together. The timestamp refers to the original recording.
+
 ## Scan a mix into a cue sheet
 
 Which recordings appear in a longer WAV? The demo also writes `mix.wav`, a 12-second sequence of Copper Wire, four seconds of silence, and Paper Moon. After indexing the recordings above, run either command. [Play the mix and inspect its cue sheet](https://mukhzir.github.io/needleprint/cue-sheet.html)
@@ -107,6 +119,19 @@ Run `python stress_benchmark.py` to replay 12 indexed excerpts and 12 unfamiliar
 The echo preserved every track ID, yet moved four reported starts outside the tolerance. Playing clips 2% faster produced seven misses and only one timestamp within tolerance. The speed test uses linear interpolation, so pitch and tempo change together. These measurements cover synthetic mono signals. An actual microphone or room adds effects outside this experiment.
 
 Run `python stress_benchmark.py --json` for all 168 decisions, including the seed, original sample position, returned label, and returned timestamp. Each condition uses the same clips so you can compare a single excerpt across rows.
+
+### Does searching nearby speeds help?
+
+Run `python stress_benchmark.py --search-speed` to repeat all 168 queries. Across the four speed changes, the number of correct tracks located within 16 ms rose from **22/48 to 47/48**. The remaining clip matched the right track outside the timing tolerance. Both modes rejected all 48 unfamiliar clips at those speeds. Results for clean, clipped and echoing audio stayed the same by count.
+
+| Playback speed | Default within 16 ms | Speed search within 16 ms |
+| --- | ---: | ---: |
+| 0.98× | 3/12 | 12/12 |
+| 0.99× | 8/12 | 12/12 |
+| 1.01× | 10/12 | 12/12 |
+| 1.02× | 1/12 | 11/12 |
+
+Each pass uses linear interpolation to undo one possible speed change. The resulting clips have different lengths, so the matcher compares the fraction of landmarks that agree at one offset. Each recording keeps its strongest result across speeds. Two recordings that match closely at different speeds can still trigger `No confident match`.
 
 ## Inspect and test
 

@@ -38,6 +38,23 @@ class OffsetVotingTests(unittest.TestCase):
         self.index_at(self.query, 4)
         self.assertEqual(self.match(), ("recording", 4 * HOP / RATE, 16, 16))
 
+    def test_speed_search_compares_fractions_of_each_query_at_the_margin(self):
+        # 100/100 beats 115/125 by exactly eight percentage points.
+        # One more matching landmark on the other recording closes the gap.
+        first = [(i, i) for i in range(100)]
+        second = [(i + 100, i) for i in range(125)]
+        self.index_at(first, 0)
+        self.db.execute("INSERT INTO tracks(id, label) VALUES (2, 'other')")
+        self.db.executemany("INSERT INTO marks VALUES (?, 2, ?)", second[:115])
+
+        def search():
+            with patch("fingerprint.landmarks", side_effect=[first, second, [], [], []]):
+                return identify(self.db, [], search_speed=True)
+
+        self.assertEqual(search(), ("recording", 0.0, 100, 100))
+        self.db.execute("INSERT INTO marks VALUES (?, 2, ?)", second[115])
+        self.assertIsNone(search())
+
     def test_repeated_hashes_in_separate_query_frames_count_separately(self):
         self.query = [(frame % 8, frame) for frame in range(24)]
         self.index_at(self.query, 6)
