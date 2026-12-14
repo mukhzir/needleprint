@@ -77,44 +77,170 @@ const LISTENING_ROOM = {
       {
         "condition": "clean",
         "file": "audio/drift-clean.wav",
-        "label": "tune-4100",
-        "seconds": 0.384
+        "default": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "echo-80ms",
         "file": "audio/drift-echo-80ms.wav",
-        "label": "tune-4100",
-        "seconds": 0.352
+        "default": {
+          "label": "tune-4100",
+          "seconds": 0.352,
+          "benchmark": {
+            "located": 8,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.352,
+          "benchmark": {
+            "located": 8,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "clip-at-0.15",
         "file": "audio/drift-clip-at-0.15.wav",
-        "label": "tune-4100",
-        "seconds": 0.368
+        "default": {
+          "label": "tune-4100",
+          "seconds": 0.368,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.368,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "speed-0.98x",
         "file": "audio/drift-speed-0.98x.wav",
-        "label": null,
-        "seconds": null
+        "default": {
+          "label": null,
+          "seconds": null,
+          "benchmark": {
+            "located": 3,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "speed-0.99x",
         "file": "audio/drift-speed-0.99x.wav",
-        "label": "tune-4100",
-        "seconds": 0.368
+        "default": {
+          "label": "tune-4100",
+          "seconds": 0.368,
+          "benchmark": {
+            "located": 8,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "speed-1.01x",
         "file": "audio/drift-speed-1.01x.wav",
-        "label": "tune-4100",
-        "seconds": 0.384
+        "default": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 10,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 12,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       },
       {
         "condition": "speed-1.02x",
         "file": "audio/drift-speed-1.02x.wav",
-        "label": null,
-        "seconds": null
+        "default": {
+          "label": null,
+          "seconds": null,
+          "benchmark": {
+            "located": 1,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        },
+        "speed": {
+          "label": "tune-4100",
+          "seconds": 0.384,
+          "benchmark": {
+            "located": 11,
+            "known": 12,
+            "rejected": 12,
+            "unfamiliar": 12
+          }
+        }
       }
     ]
   }

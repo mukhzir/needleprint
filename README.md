@@ -34,7 +34,7 @@ Play `demo/query.wav` and `demo/paper-moon.wav` in an audio player. The query co
 
 ### Find a clip that plays too fast or too slow
 
-Try the 2% faster clip from the playback experiment. The default search returns `No confident match`. With `--search-speed`, it finds **tune-4100 at 0.384 s**, about 6 ms from the original start.
+Try the [2% faster clip](https://mukhzir.github.io/needleprint/drift.html#speed-1.02x) from the playback experiment. The default search returns `No confident match`. With `--search-speed`, it finds **tune-4100 at 0.384 s**, about 6 ms from the original start.
 
 ```sh
 python needleprint.py add drift.db tune-4100 docs/audio/tune-4100.wav
@@ -102,7 +102,9 @@ Run `python scale_benchmark.py` to repeat the experiment. The script also report
 
 ## How far can playback speed drift?
 
-Hear the first excerpt in all seven conditions. Switch from **Unchanged** to **80 ms echo** and then **2% faster** to see how the reported start changes. The page plays 16-bit WAVs and shows results computed from the encoded files. [Try the playback drift experiment](https://mukhzir.github.io/needleprint/drift.html)
+[Listen at 2% faster playback](https://mukhzir.github.io/needleprint/drift.html#speed-1.02x). For this excerpt, the default search misses the tune and the five-speed search locates it 5.6 ms late. Now try the [80 ms echo](https://mukhzir.github.io/needleprint/drift.html#echo-80ms). Both modes find the tune but place it 26.4 ms early.
+
+The two players use 16-bit WAV files. **This excerpt** shows the result for the WAV you hear. **Benchmark** counts how often each mode finds the correct recording within 16 ms across all indexed clips in the selected condition. It also reports how many unfamiliar clips each mode rejects. Change the condition and copy the page URL to share that example.
 
 Run `python stress_benchmark.py` to replay 12 indexed excerpts and 12 unfamiliar excerpts under each condition. Four new seeded tunes form the index. Four more supply the unfamiliar clips. All eight use the same synthesizer. Each two-second query starts at one of three fixed positions between analysis frames.
 
@@ -146,6 +148,6 @@ Each pass uses linear interpolation to undo one possible speed change. The resul
 | [test_needleprint.py](test_needleprint.py) | Duplicate recordings, index replacement, timing, stereo and rate conversion |
 | [test_voting.py](test_voting.py) | Exact offset ties, overlapping votes, and frame-count boundaries |
 | [scale_benchmark.py](scale_benchmark.py) | Fixed queries, catalog sizes, memory and latency measurements |
-| [build_listening_room.py](build_listening_room.py) | Regenerate the listening challenge and cue sheet from their audio |
+| [build_listening_room.py](build_listening_room.py) | Regenerate the listening challenge, cue sheet and two-mode playback comparison |
 
-Run `python -m unittest -v` for regression tests. GitHub Actions also runs the accuracy and distortion benchmarks, small catalog and indexing checks, and the listening-room generator.
+Run `python -m unittest -v` for regression tests. To rebuild the demo, run `python build_listening_room.py` and open `docs/drift.html`. The generator runs all 168 synthetic queries in each mode, then computes both sets of answers for the seven encoded excerpts. GitHub Actions checks the rebuilt data and audio against the committed files.
