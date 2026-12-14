@@ -59,6 +59,21 @@ The scan reads the WAV in blocks. An unmatched run appears in JSON with a null l
 
 The first scoring rule counted aligned frames alone. It gave false matches on two of three unfamiliar melodies. Checking how many landmark pairs agree at the same offset corrected those cases and rejected 24 additional, previously unused tunes.
 
+## How much memory does indexing need?
+
+The `add` command reads one second of audio at a time. A 16 ms step doesn't divide evenly into a second, so the decoder keeps the samples needed to finish the next window. The matcher holds up to 14 frames of peaks to pair each anchor with frames 3, 7, and 13 steps ahead. SQLite receives the resulting landmarks as they're produced.
+
+Replacing a label takes one transaction. If the WAV ends earlier than its header promises or contains no usable landmarks, the previous recording stays searchable. Existing indexes work without rebuilding.
+
+| Mono WAV at 8 kHz | Landmarks | Whole file | One-second blocks |
+| ---: | ---: | ---: | ---: |
+| 4 seconds | 2,896 | 1.134 MiB | 0.329 MiB |
+| 16 seconds | 11,896 | 4.531 MiB | 0.329 MiB |
+
+Run `python index_benchmark.py --seconds 4 16` to repeat the comparison, or omit the arguments to include a 64-second recording. Each run indexes the same seeded WAV twice and checks every landmark in order. The whole-file column uses `add` with `load_wav`. The block column uses `add_wav`, the same path as the CLI.
+
+These are peak Python allocations during decoding and indexing on Windows x64 with Python 3.12.14 and SQLite 3.53.1. They exclude WAV generation, native SQLite allocations, and OS caches. Higher sample rates and stereo input can require more memory per block.
+
 ## What changes as the catalog grows?
 
 The original matcher kept sets of matching frames for every candidate offset across all tracks. The current matcher reads SQLite results in track and frame order, counts each matching frame once per offset, and discards a track’s counters when it has its best score.
@@ -98,6 +113,9 @@ Run `python stress_benchmark.py --json` for all 168 decisions, including the see
 | File | What to look for |
 | --- | --- |
 | [fingerprint.py](fingerprint.py) | FFT, landmark hashes, SQLite indexing, offset voting |
+| [streaming.py](streaming.py) | One-second WAV reads and analysis windows across block boundaries |
+| [test_streaming.py](test_streaming.py) | Landmark equality, incremental writes, and rollback on damaged audio |
+| [index_benchmark.py](index_benchmark.py) | Compare peak allocations and verify the stored rows |
 | [cues.py](cues.py) | Streaming probes, unmatched gaps, and grouping by source timing |
 | [examples.py](examples.py) | Original audio generator, noise levels, benchmark cases |
 | [test_needleprint.py](test_needleprint.py) | Duplicate recordings, index replacement, timing, stereo and rate conversion |
@@ -105,4 +123,4 @@ Run `python stress_benchmark.py --json` for all 168 decisions, including the see
 | [scale_benchmark.py](scale_benchmark.py) | Fixed queries, catalog sizes, memory and latency measurements |
 | [build_listening_room.py](build_listening_room.py) | Regenerate the listening challenge and cue sheet from their audio |
 
-Run `python -m unittest -v` for regression tests. GitHub Actions also runs the accuracy benchmark, a catalog-size smoke test, and the listening-room generator.
+Run `python -m unittest -v` for regression tests. GitHub Actions also runs the accuracy and distortion benchmarks, small catalog and indexing checks, and the listening-room generator.
